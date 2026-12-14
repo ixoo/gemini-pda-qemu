@@ -3,7 +3,7 @@
  * Planet Computers Gemini PDA (MediaTek MT6797X).
  *
  * The evidence behind each block, and what is only a stub, is in the experiment record:
- * https://github.com/ixoo/gemini-pda-mainline/tree/main/experiments/2026-12-12-gemini-qemu
+ * https://github.com/ixoo/gemini-pda-experiments/tree/main/2026-12-12-gemini-qemu
  */
 #include "qemu/osdep.h"
 #include "qemu/units.h"
