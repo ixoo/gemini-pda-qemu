@@ -29,7 +29,7 @@ import time
 from dmesg import Qmp
 
 HERE = pathlib.Path(__file__).resolve().parent
-QEMU = HERE.parent.parent / "artifacts/qemu/build/qemu-system-aarch64"
+QEMU = HERE / "artifacts/qemu/build/qemu-system-aarch64"
 PASSWORD = "gemini"     # of the throwaway user, in a root made for this
 # Symbols as the Gemini US layout types them. Fn is the left Meta key.
 SYMBOLS = {"\n": "ret", " ": "spc", ",": "comma", ".": "dot", "/": "shift-comma",

@@ -7,7 +7,7 @@ set -eu
 tag=v11.1.4
 commit=d82d183997549b1c62836a19621dad1cb48fbaf5
 here=$(cd "$(dirname "$0")" && pwd)
-work=$(cd "$here/../.." && pwd)/artifacts/qemu
+work=$here/artifacts/qemu
 mkdir -p "$work/build"
 
 [ -d "$work/src" ] ||

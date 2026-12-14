@@ -6,7 +6,7 @@
 # modelled goes to artifacts/qemu/unmodelled.log.
 set -eu
 [ $# -ge 1 ] || { sed -n 3,6p "$0"; exit 2; }
-root=$(cd "$(dirname "$0")/../.." && pwd)
+root=$(cd "$(dirname "$0")" && pwd)
 image=$1
 shift
 exec "$root/artifacts/qemu/build/qemu-system-aarch64" -M gemini-pda -nodefaults \

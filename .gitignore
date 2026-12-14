@@ -1,0 +1,3 @@
+# QEMU's source, the build and the images.
+/artifacts
+__pycache__/
