@@ -114,7 +114,7 @@ def first_boot(m):
     # notice, keyboard, time zone, hostname, user, password twice, Wi-Fi country, desktop
     for answer in ("", "", "UTC", "", "test", PASSWORD, PASSWORD, "", ""):
         m.type(answer + "\n")
-        m.wait_still(8, 400)
+        m.wait_still(25, 400)                       # passwd drops what comes before its prompt
 
 
 def guest_check(m, desktop, shell):
