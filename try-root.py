@@ -75,14 +75,14 @@ class Machine:
 
     def wait_still(self, seconds, limit):
         """Waits until the screen shows nothing new, apart from a blinking cursor."""
-        seen, since, end = [], time.time(), time.time() + limit
+        seen, since, end = set(), time.time(), time.time() + limit
         while time.time() - since < seconds:
             if time.time() > end:
                 raise SystemExit("the screen does not settle")
             now = hashlib.sha256(self.screen()).digest()
             if now not in seen:
                 since = time.time()
-            seen = [*seen, now][-4:]
+            seen.add(now)
             time.sleep(1)
 
     def wait_desktop(self, limit):
@@ -111,16 +111,16 @@ def first_boot(m):
     # A card from gemini-install gets its packages first, which takes long here.
     m.wait_serial(r"systemd\[1\]: ", 7200)
     m.wait_still(25, 400)
-    # notice, keyboard, time zone, hostname, user, password twice, Wi-Fi country, desktop
-    for answer in ("", "", "UTC", "", "test", PASSWORD, PASSWORD, "", ""):
+    # notice, keyboard, a city and then on, user, password, desktop
+    for answer in ("", "", "toronto", "", "test", PASSWORD, ""):
         m.type(answer + "\n")
-        m.wait_still(25, 400)                       # passwd drops what comes before its prompt
+        m.wait_still(12, 200)
 
 
 def guest_check(m, desktop, shell):
     """Runs guest/check from a text console. Returns the lines it reports."""
     if desktop:
-        m.key("esc")                                # the first session's key overview
+        m.key("esc")                                # Noctalia's welcome, at the first session
         time.sleep(3)
     m.key("ctrl-alt-tab" if desktop else "ctrl-alt-2")
     command = ("sudo mount -o ro /dev/mmcblk0p1 /mnt; sudo sh /mnt/check"

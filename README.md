@@ -41,7 +41,7 @@ The serial console is your terminal, and Ctrl-A X quits. `artifacts/qemu/unmodel
 the guest touched that the model does not know.
 
 The root is an image of a microSD card that `gemini-install` made and no Gemini has started yet. There is
-none to download. Its first start installs the packages, which takes about half an hour here, and asks a
+none to download. Its first start installs the packages, which takes about ten minutes here, and asks a
 few questions; do that once, then test the result as often as you like. A test takes about three minutes,
 prints PASS or FAIL, and never writes to the root image:
 

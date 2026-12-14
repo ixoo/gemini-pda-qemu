@@ -97,12 +97,12 @@ static uint16_t pmic_read(Pwrap *s, uint16_t adr)
     uint16_t val = s->reg[adr / 2];
 
     if (adr >= 0x400a && adr <= 0x4016) {
-        /* RTC: the host's time, year counted from 1900, month and weekday from 1 */
+        /* RTC: the host's time, year counted from 1968, month and weekday from 1 */
         struct tm tm;
 
         qemu_get_timedate(&tm, 0);
         return ((int[]) { tm.tm_sec, tm.tm_min, tm.tm_hour, tm.tm_mday, tm.tm_wday + 1,
-                          tm.tm_mon + 1, tm.tm_year })[(adr - 0x400a) / 2];
+                          tm.tm_mon + 1, tm.tm_year - 68 })[(adr - 0x400a) / 2];
     }
     if (is_ldo(adr)) {
         val = deposit32(val, 15, 1, extract32(val, 1, 1));      /* reported on */
