@@ -18,6 +18,11 @@ kernel: hi556 \S+: (failed to find sensor: -5|probe with driver hi556 failed wit
 kernel: mtk-thermal 1100b000\.thermal: probe with driver mtk-thermal failed with error -22
 kernel: mt6797-vdec 16020000\.video-codec: (error -ERANGE: vdec clock 0 Hz|probe with driver mt6797-vdec failed with error -34)
 
+# The model has neither the A72 cores' power controls nor the CPUs' frequency and voltage ones.
+kernel: clk-mt6797-mcusys \S+: .*
+kernel: mt6797-a72 \S+: .*
+kernel: mt6797-vsram-regulator \S+: .*
+
 # A card built from the repository has no SPM firmware: it may not be redistributed.
 kernel: platform mt6797-spm-sleep: Direct firmware load for mediatek/mt6797/pcm_suspend\.bin failed with error -2
 

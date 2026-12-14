@@ -16,7 +16,7 @@ counts as a fact about the hardware, and a pass never replaces a test on the dev
 | The USB network to the host | USB devices |
 
 What each block is based on, what was tested and what is known to be wrong are in the
-[experiment record](https://github.com/ixoo/gemini-pda-mainline/tree/main/experiments/2026-12-12-gemini-qemu).
+[experiment record](https://github.com/ixoo/gemini-pda-experiments/tree/main/2026-12-12-gemini-qemu).
 
 ## Build it
 
@@ -30,8 +30,8 @@ the first time, some ten minutes. It has been built on a Mac with Apple silicon.
 
 ## Use it
 
-There is no boot image to download yet. They come from
-[gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch).
+The released boot image is `usr/lib/gemini/boot2.img` in the `gemini-boot` package, among the
+[packages of gemini-pda-arch](https://github.com/ixoo/gemini-pda-arch/releases/tag/packages).
 
 ```sh
 ./run.sh BOOT_IMAGE
@@ -40,8 +40,10 @@ There is no boot image to download yet. They come from
 The serial console is your terminal, and Ctrl-A X quits. `artifacts/qemu/unmodelled.log` lists the registers
 the guest touched that the model does not know.
 
-With an Arch root, answer the first-boot questions of a fresh card image once, then test the result as often
-as you like. A test takes about three minutes, prints PASS or FAIL, and never writes to the root image:
+The root is an image of a microSD card that `gemini-install` made and no Gemini has started yet. There is
+none to download. Its first start installs the packages, which takes about half an hour here, and asks a
+few questions; do that once, then test the result as often as you like. A test takes about three minutes,
+prints PASS or FAIL, and never writes to the root image:
 
 ```sh
 ./try-root.py BOOT_IMAGE root.qcow2 /tmp/first --first-boot prepared.qcow2
