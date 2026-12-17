@@ -4,6 +4,8 @@ An emulated Gemini PDA. It is a QEMU machine for the Gemini, a 2018 pocket compu
 MediaTek MT6797 chip. It boots the real device's boot image unmodified and takes its Arch Linux system to
 the desktop, so that both can be tried before they touch a Gemini.
 
+**See the real one** at [pdalinux.com](https://pdalinux.com).
+
 **It is not a Gemini.** The model is our understanding of the chip, mistakes included. Nothing seen in it
 counts as a fact about the hardware, and a pass never replaces a test on the device.
 
