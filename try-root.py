@@ -90,7 +90,7 @@ class Machine:
         end = time.time() + limit
         while time.time() < end and self.process.poll() is None:
             data = self.screen()
-            if len({data[i:i + 3] for i in range(0, len(data), 33)}) > 500:
+            if colours(data) > 500:
                 time.sleep(20)                      # the panels draw after it
                 return True
             time.sleep(3)
@@ -107,14 +107,35 @@ class Machine:
             time.sleep(1)
 
 
+def colours(screen):
+    """How many colours a sample of the screen has: a text console has a handful."""
+    return len({screen[i:i + 3] for i in range(0, len(screen), 33)})
+
+
 def first_boot(m):
     # A card from gemini-install gets its packages first, which takes long here.
     m.wait_serial(r"systemd\[1\]: ", 7200)
+    # Then the setup's first page: a picture other than the one shown now, with many colours. On
+    # a slow host the screen can stay unchanged for long before it, and a key typed then is lost,
+    # which puts every later answer one page early.
+    before, end = m.screen(), time.time() + 3600
+    while True:
+        now = m.screen()
+        if now != before and colours(now) > 500:
+            break
+        if time.time() > end or m.process.poll() is not None:
+            raise SystemExit("the setup does not show")
+        time.sleep(3)
     m.wait_still(25, 400)
     # notice, keyboard, a city and then on, user, password, desktop
     for answer in ("", "", "toronto", "", "test", PASSWORD, ""):
         m.type(answer + "\n")
         m.wait_still(12, 200)
+    # The last one starts the desktop. The setup's last page has as many colours as a desktop, so
+    # wait for it to close first; on a slow host it stays for a while.
+    end = time.time() + 600
+    while colours(m.screen()) > 500 and time.time() < end:
+        time.sleep(3)
 
 
 def guest_check(m, desktop, shell):
@@ -175,7 +196,7 @@ def main():
     try:
         if prepared:
             first_boot(m)
-        desktop = m.wait_desktop(400)
+        desktop = m.wait_desktop(1200)
         m.qmp.run("screendump", filename=str(out / "desktop.png"), format="png")
         if not desktop:
             wrong.append("the desktop was not drawn")
