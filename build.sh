@@ -1,8 +1,8 @@
 #!/bin/sh
 # SPDX-License-Identifier: MIT
 # Fetches the pinned upstream QEMU, adds the Gemini machine and builds it, all under the
-# ignored artifacts/qemu. Needs git, python3, dtc's libfdt, glib and pixman (Homebrew or
-# distribution packages), about 1 GB of disk and, the first time, some ten minutes.
+# ignored artifacts/qemu. Needs git, python3, dtc's libfdt, glib, pixman, libslirp and libpng
+# (Homebrew or distribution packages), about 1 GB of disk and, the first time, some ten minutes.
 set -eu
 tag=v11.1.4
 commit=d82d183997549b1c62836a19621dad1cb48fbaf5

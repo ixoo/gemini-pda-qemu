@@ -27,8 +27,9 @@ What each block is based on, what was tested and what is known to be wrong are i
 ```
 
 It fetches QEMU 11.1.4 from its own site, checks the commit, adds the machine and builds under the
-ignored `artifacts/qemu`. It needs git, python3, dtc's libfdt, glib and pixman, about 1 GB of disk and,
-the first time, some ten minutes. It has been built on a Mac with Apple silicon.
+ignored `artifacts/qemu`. It needs git, python3, dtc's libfdt, glib, pixman, libslirp and libpng, about
+1 GB of disk and, the first time, some ten minutes. It has been built on a Mac with Apple silicon, and
+on GitHub's arm Linux runners with Ubuntu 24.04, where gemini-pda-arch tests each release with it.
 
 ## Use it
 
