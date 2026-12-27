@@ -31,6 +31,8 @@ from dmesg import Qmp
 HERE = pathlib.Path(__file__).resolve().parent
 QEMU = HERE / "artifacts/qemu/build/qemu-system-aarch64"
 PASSWORD = "gemini"     # of the throwaway user, in a root made for this
+# The setup's accent colour, in its Continue button and in the dot of the page shown.
+ACCENT = (0x9f, 0xc3, 0xf5)
 # Symbols as the Gemini US layout types them. Fn is the left Meta key.
 SYMBOLS = {"\n": "ret", " ": "spc", ",": "comma", ".": "dot", "/": "shift-comma",
            "-": "meta_l-o", "_": "meta_l-j", "=": "meta_l-p", ">": "meta_l-6",
@@ -112,25 +114,41 @@ def colours(screen):
     return len({screen[i:i + 3] for i in range(0, len(screen), 33)})
 
 
+def setup_page(screen, width=1080):
+    """Which of the setup's pages is shown, by the wide dot at the bottom of its side panel, or
+    None. The panel is mounted turned: the dots run up the right edge, the first at the bottom."""
+    dot = []
+    for y in range(1700, len(screen) // (3 * width)):
+        row = (y * width + 1008) * 3
+        if all(abs(screen[row + i] - ACCENT[i]) < 6 for i in range(3)):
+            dot.append(y)
+    if len(dot) < 30:                                   # the wide dot is 22 points, 49 pixels
+        return None
+    return round(((len(screen) // (3 * width) - max(dot)) / 2.25 - 28) / 15)
+
+
+def wait_page(m, page, limit):
+    end = time.time() + limit
+    while (now := setup_page(m.screen())) != page:
+        if time.time() > end or m.process.poll() is not None:
+            raise SystemExit(f"the setup shows page {now}, not {page}")
+        time.sleep(2)
+
+
 def first_boot(m):
     # A card from gemini-install gets its packages first, which takes long here.
     m.wait_serial(r"systemd\[1\]: ", 7200)
-    # Then the setup's first page: a picture other than the one shown now, with many colours. On
-    # a slow host the screen can stay unchanged for long before it, and a key typed then is lost,
-    # which puts every later answer one page early.
-    before, end = m.screen(), time.time() + 3600
-    while True:
-        now = m.screen()
-        if now != before and colours(now) > 500:
-            break
-        if time.time() > end or m.process.poll() is not None:
-            raise SystemExit("the setup does not show")
-        time.sleep(3)
+    # Then the setup's first page. Before it the installer's page stays, as colourful and with
+    # the same side panel, and on a slow host for long: a key typed then is lost, which puts every
+    # later answer a page early. So each answer waits for the page it belongs to.
+    wait_page(m, 0, 3600)
     m.wait_still(25, 400)
-    # notice, keyboard, a city and then on, user, password, desktop
-    for answer in ("", "", "toronto", "", "test", PASSWORD, ""):
+    # notice, keyboard, a city and then on, user, password, desktop; and the page each leads to
+    for answer, then in (("", 1), ("", 2), ("toronto", 2), ("", 3), ("test", 3), (PASSWORD, 4)):
         m.type(answer + "\n")
+        wait_page(m, then, 200)
         m.wait_still(12, 200)
+    m.type("\n")
     # The last one starts the desktop. The setup's last page has as many colours as a desktop, so
     # wait for it to close first; on a slow host it stays for a while.
     end = time.time() + 600
