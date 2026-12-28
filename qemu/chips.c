@@ -6,6 +6,7 @@
 #include "qemu/osdep.h"
 #include "qemu/log.h"
 #include "qemu/module.h"
+#include "qemu/timer.h"
 #include "qapi/error.h"
 #include "hw/core/irq.h"
 #include "ui/input.h"
@@ -23,6 +24,9 @@ typedef struct ChipDesc {
     void (*write)(GeminiChip *c, uint8_t reg, uint16_t val);    /* already stored */
 } ChipDesc;
 
+#define KEYS_QUEUED     256
+#define KEY_DOWN        0x100
+
 struct GeminiChip {
     I2CSlave parent_obj;
 
@@ -37,6 +41,11 @@ struct GeminiChip {
         struct {
             bool key[8][7];             /* the keyboard matrix */
             uint8_t rows_seen;
+            uint16_t keys[KEYS_QUEUED]; /* waiting: row << 4 | column, and KEY_DOWN */
+            int first, waiting;
+            int unseen_col;             /* of the last change, until a scan has read it */
+            bool col_read;
+            QEMUTimer *unscanned;
         };
         struct {
             int x, y;                   /* on the panel's picture */
@@ -218,11 +227,46 @@ static void aw9523_update(GeminiChip *c)
     qemu_set_irq(c->irq, !((aw9523_rows(c) ^ c->rows_seen) & c->reg[0x04] & ~c->reg[0x06]));
 }
 
+/*
+ * A busy guest may scan the keyboard later than a short press lasts, and would lose the key.
+ * So each change of a key waits until a scan has read the one before it, or for ten seconds
+ * where nothing scans.
+ */
+static void keyboard_next(GeminiChip *c)
+{
+    uint16_t key;
+
+    c->unseen_col = -1;
+    c->col_read = false;
+    if (!c->waiting) {
+        timer_del(c->unscanned);
+        return;
+    }
+    key = c->keys[c->first];
+    c->first = (c->first + 1) % KEYS_QUEUED;
+    c->waiting--;
+    c->unseen_col = key & 0xf;
+    c->key[(key >> 4) & 0xf][c->unseen_col] = key & KEY_DOWN;
+    timer_mod(c->unscanned, qemu_clock_get_ms(QEMU_CLOCK_VIRTUAL) + 10000);
+    aw9523_update(c);
+}
+
+static void keyboard_unscanned(void *opaque)
+{
+    keyboard_next(opaque);
+}
+
+static int aw9523_driven(GeminiChip *c)
+{
+    return ~(c->reg[0x05] | c->reg[0x03]) & 0x7f;
+}
+
 static uint16_t aw9523_read(GeminiChip *c, uint8_t reg)
 {
     if (reg == 0x00) {
         c->rows_seen = aw9523_rows(c);
         aw9523_update(c);
+        c->col_read = c->unseen_col >= 0 && aw9523_driven(c) == 1 << c->unseen_col;
         return c->rows_seen;
     }
     return reg == 0x01 ? c->reg[0x03] : c->reg[reg];
@@ -236,6 +280,10 @@ static void aw9523_write(GeminiChip *c, uint8_t reg, uint16_t val)
         chip_restore(c, reg);
     }
     aw9523_update(c);
+    /* A scan drives one column at a time, and may read it more than once. */
+    if (c->col_read && aw9523_driven(c) != 1 << c->unseen_col) {
+        keyboard_next(c);
+    }
 }
 
 static const uint32_t aw9523_regs[] = {
@@ -261,12 +309,15 @@ static void keyboard_event(DeviceState *dev, QemuConsole *src, QemuInputEvent *e
 
     for (int row = 0; row < 8; row++) {
         for (int col = 0; col < 7; col++) {
-            if (evt->key.key && keymap[row][col] == evt->key.key) {
-                c->key[row][col] = evt->key.down;
+            if (evt->key.key && keymap[row][col] == evt->key.key && c->waiting < KEYS_QUEUED) {
+                c->keys[(c->first + c->waiting++) % KEYS_QUEUED] =
+                    row << 4 | col | (evt->key.down ? KEY_DOWN : 0);
             }
         }
     }
-    aw9523_update(c);
+    if (c->unseen_col < 0) {
+        keyboard_next(c);
+    }
 }
 
 static const QemuInputHandler keyboard_handler = {
@@ -382,6 +433,8 @@ void gemini_i2c_chips(int n, I2CBus *bus, qemu_irq keyboard_int, qemu_irq touch_
         i2c_slave_realize_and_unref(I2C_SLAVE(c), bus, &error_fatal);
         if (c->desc->read == aw9523_read) {
             c->irq = keyboard_int;
+            c->unseen_col = -1;
+            c->unscanned = timer_new_ms(QEMU_CLOCK_VIRTUAL, keyboard_unscanned, c);
             qemu_input_handler_activate(qemu_input_handler_register(DEVICE(c),
                                                                     &keyboard_handler));
         } else if (c->desc->read == nt36772_read) {
